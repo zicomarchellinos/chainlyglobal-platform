@@ -158,7 +158,29 @@ function quoteOrder({ items, currency = "USD", shippingSpeed = "standard",
   };
 }
 
+/** ChainlyPrime: US$10/bulan, gratis ongkir, voucher US$10, cashback 50%
+ *  maks US$20/transaksi dan US$100/bulan. Semua sen USD integer. */
+const PRIME = { priceUsdCents: 1000, voucherUsdCents: 1000, cashbackRate: 0.5,
+  cashbackCapTxCents: 2000, cashbackCapMonthCents: 10000, periodDays: 30 };
+function primeCashbackCents(baseUsdCents, monthUsedCents = 0) {
+  const base = Math.max(0, Math.round(Number(baseUsdCents) || 0));
+  const room = Math.max(0, PRIME.cashbackCapMonthCents - Math.max(0, monthUsedCents));
+  return Math.min(Math.round(base * PRIME.cashbackRate),
+                  PRIME.cashbackCapTxCents, room);
+}
+function primeQuote({ subtotalUsdCents, shippingUsdCents, importFeeUsdCents,
+                      voucherUsdCents = 0, monthCashbackUsedCents = 0 } = {}) {
+  const sub = Math.max(0, Math.round(subtotalUsdCents || 0));
+  const duty = Math.max(0, Math.round(importFeeUsdCents || 0));
+  const voucher = Math.min(Math.max(0, Math.round(voucherUsdCents || 0)), sub + duty);
+  const totalUsdCents = Math.max(0, sub + duty - voucher); // ongkir gratis
+  return { shippingUsdCents: 0, shipSavedUsdCents: Math.max(0, shippingUsdCents || 0),
+    voucherUsdCents: voucher, totalUsdCents,
+    cashbackUsdCents: primeCashbackCents(sub - voucher, monthCashbackUsedCents) };
+}
+
 module.exports = { SPREAD, FX_RATES, CURRENCIES, SHIPPING, IMPORT_FEE_RATE,
+                   PRIME, primeCashbackCents, primeQuote,
                    PAYMENT_METHODS, CATALOG, productById, fxTable,
                    convertToIdr, usdCentsTo, quoteOrder, fail,
                    ORDER_STAGES, STAGE_LABELS, makeAwb, newShipment, advanceShipment };

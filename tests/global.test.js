@@ -81,3 +81,17 @@ test("quote: kecepatan kirim & validasi", () => {
   assert.throws(() => G.quoteOrder({ items: one, shippingSpeed: "kilat" }), /shippingSpeed/);
   assert.throws(() => G.quoteOrder({ items: one, paymentMethod: "transfer" }), /paymentMethod/);
 });
+
+test("ChainlyPrime: US$10, gratis ongkir, voucher, cashback 50% dengan cap", () => {
+  assert.equal(G.PRIME.priceUsdCents, 1000);
+  assert.equal(G.primeCashbackCents(1000), 500);        // 50% dari US$10
+  assert.equal(G.primeCashbackCents(10000), 2000);     // cap US$20/transaksi
+  assert.equal(G.primeCashbackCents(10000, 9500), 500); // sisa cap bulanan
+  const q = G.primeQuote({ subtotalUsdCents: 18999, shippingUsdCents: 4999,
+    importFeeUsdCents: 1520, voucherUsdCents: 1000 });
+  assert.equal(q.shippingUsdCents, 0);
+  assert.equal(q.shipSavedUsdCents, 4999);
+  assert.equal(q.voucherUsdCents, 1000);
+  assert.equal(q.totalUsdCents, 18999 + 1520 - 1000);
+  assert.equal(q.cashbackUsdCents, 2000);
+});

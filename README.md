@@ -79,6 +79,14 @@ Wajib login (`Authorization: Bearer <token>`):
 | GET | `/api/watchlist` | Daftar watchlist + data produk |
 | DELETE | `/api/watchlist/:productId` | Hapus dari watchlist |
 
+## ChainlyPrime
+
+Langganan demo US$10/bulan di demo live: gratis semua ongkir termasuk DHL Express,
+voucher gratis US$10 tiap periode, cashback 50% dari harga barang setelah voucher
+(maks US$20 per transaksi dan US$100 per bulan, masuk setelah barang terkirim).
+Logika murni ada di `PRIME`, `primeCashbackCents`, dan `primeQuote` di `src/global.js`.
+Bea impor tetap dibayar anggota.
+
 ## Struktur
 
 ```
