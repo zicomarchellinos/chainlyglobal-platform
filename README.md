@@ -38,7 +38,11 @@ Akun demo (ChainlySSO): `chainly@chainly.id` / `chainly-demo`.
   tanpa spread) agar jumlah komponen persis sama dengan total asing.
   Ekuivalen IDR diambil dari total asing itu dengan spread 0,5%.
 - Ongkir (USD): `standard` 12,99 (10–14 hari) · `express` 24,99 (5–7 hari) ·
-  `priority` 39,99 (2–4 hari).
+  `priority` 39,99 (2–4 hari) · `dhl` DHL Express 49,99 (2–4 hari).
+- Setiap pesanan dapat shipment dengan nomor resi 10 digit dan progress
+  7 tahap: dibuat, dibayar, diproses, dikirim, bea cukai, diantar, terkirim.
+  Tracking DHL Express adalah simulasi demo, tidak terhubung ke sistem DHL.
+- Cancel order hanya sebelum tahap dikirim, refund sesuai metode bayar.
 - Estimasi biaya impor demo: 11% dari subtotal (dibulatkan ke sen terdekat).
 - Metode bayar: `card-manual` → status `pending-payment`;
   `paylater` → status `confirmed-paylater`.
@@ -59,6 +63,7 @@ Publik:
 | POST | `/api/fx/convert` | `{ amount, from }` → ekuivalen IDR persis |
 | POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` |
 | POST | `/api/orders/quote` | Pratinjau total tanpa menyimpan pesanan |
+| GET | `/api/tracking/:awb` | Tracking pengiriman demo by nomor resi |
 
 Wajib login (`Authorization: Bearer <token>`):
 
@@ -68,6 +73,8 @@ Wajib login (`Authorization: Bearer <token>`):
 | POST | `/api/orders` | Buat pesanan `{ items:[{id,qty}], currency, shippingSpeed, paymentMethod }` |
 | GET | `/api/orders` | Daftar pesanan pengguna |
 | GET | `/api/orders/:id` | Detail pesanan |
+| POST | `/api/orders/:id/cancel` | Batalkan pesanan sebelum dikirim, refund demo |
+| POST | `/api/tracking/:awb/advance` | Majukan status tracking (simulasi demo) |
 | POST | `/api/watchlist` (alias `/api/watchlist/add`) | `{ productId }` tambah ke watchlist (idempoten) |
 | GET | `/api/watchlist` | Daftar watchlist + data produk |
 | DELETE | `/api/watchlist/:productId` | Hapus dari watchlist |

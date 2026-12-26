@@ -64,6 +64,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === "/api/orders/quote" && m === "POST")
       return json(res, 200, G.quoteOrder(await body(req)));
+    let tm;
+    if ((tm = p.match(/^\/api\/tracking\/([^/]+)$/)) && m === "GET") {
+      const o = store.findByAwb(tm[1]);
+      return json(res, 200, { orderId: o.id, status: o.status,
+        shipment: o.shipment, demo: true });
+    }
 
     const uid = auth(req); // everything below needs login
     if (p === "/api/me" && m === "GET")
@@ -75,6 +81,15 @@ const server = http.createServer(async (req, res) => {
     let mm;
     if ((mm = p.match(/^\/api\/orders\/([^/]+)$/)) && m === "GET")
       return json(res, 200, { order: store.getOrder(uid, mm[1]) });
+    if ((mm = p.match(/^\/api\/orders\/([^/]+)\/cancel$/)) && m === "POST") {
+      const b = await body(req);
+      return json(res, 200, { order: store.cancelOrder(uid, mm[1], b.reason) });
+    }
+    if ((mm = p.match(/^\/api\/tracking\/([^/]+)\/advance$/)) && m === "POST") {
+      const b = await body(req);
+      const o = store.advanceTracking(mm[1], b.stage);
+      return json(res, 200, { orderId: o.id, status: o.status, shipment: o.shipment });
+    }
     if ((p === "/api/watchlist" || p === "/api/watchlist/add") && m === "POST") {
       const b = await body(req);
       return json(res, 201, { watchlist: store.addWatchlist(uid, b.productId || b.id) });

@@ -13,7 +13,45 @@ const SHIPPING = {
   standard: { feeUsdCents: 1_299, label: "Standard", etaDays: "10-14 hari" },
   express:  { feeUsdCents: 2_499, label: "Express",  etaDays: "5-7 hari" },
   priority: { feeUsdCents: 3_999, label: "Priority", etaDays: "2-4 hari" },
+  dhl:      { feeUsdCents: 4_999, label: "DHL Express", etaDays: "2-4 hari" },
 };
+/** Tahap progress order, sinkron dengan frontend. */
+const ORDER_STAGES = ["created", "paid", "processing", "shipped",
+                      "customs", "out", "delivered"];
+const STAGE_LABELS = { created: "Pesanan dibuat", paid: "Dibayar",
+  processing: "Diproses penjual", shipped: "Dikirim DHL",
+  customs: "Bea cukai", out: "Diantar", delivered: "Terkirim" };
+function makeAwb(seed) {
+  let h = 5381; const s = String(seed);
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  let out = "";
+  for (let i = 0; i < 10; i++) { h = (h * 1103515245 + 12345) >>> 0; out += String(h % 10); }
+  return out;
+}
+function newShipment(order) {
+  const created = new Date(order.createdAt || Date.now()).getTime();
+  const carrier = order.shippingSpeed === "dhl" ? "DHL Express" : "Chainly Global Logistics";
+  return { carrier, awb: makeAwb(order.id + order.createdAt), stage: 1,
+    stageKey: ORDER_STAGES[1], demo: true,
+    note: "Tracking simulasi demo, tidak terhubung ke sistem DHL sungguhan.",
+    events: [0, 1].map((i) => ({ stage: i, key: ORDER_STAGES[i],
+      label: STAGE_LABELS[ORDER_STAGES[i]],
+      at: new Date(created + i * 60000).toISOString() })),
+    customs: { status: "Menunggu tiba di Indonesia", dutyPaid: true }, pod: null };
+}
+function advanceShipment(shipment, toStage) {
+  if (!shipment) fail("shipment tidak ditemukan", 404);
+  const target = Math.min(6, Math.max(shipment.stage, Math.round(Number(toStage))));
+  for (let i = shipment.stage + 1; i <= target; i++)
+    shipment.events.push({ stage: i, key: ORDER_STAGES[i],
+      label: STAGE_LABELS[ORDER_STAGES[i]], at: new Date().toISOString() });
+  shipment.stage = target;
+  shipment.stageKey = ORDER_STAGES[target];
+  if (target >= 4) shipment.customs.status = "Lolos bea cukai, bea sudah dibayar";
+  if (target >= 6) shipment.pod = { name: "Penerima", at: new Date().toISOString(),
+    signature: "Ditandatangani penerima (demo)" };
+  return shipment;
+}
 const IMPORT_FEE_RATE = 0.11; // estimasi demo: 11% dari subtotal (bukan tarif resmi)
 const PAYMENT_METHODS = ["card-manual", "paylater"];
 
@@ -122,4 +160,5 @@ function quoteOrder({ items, currency = "USD", shippingSpeed = "standard",
 
 module.exports = { SPREAD, FX_RATES, CURRENCIES, SHIPPING, IMPORT_FEE_RATE,
                    PAYMENT_METHODS, CATALOG, productById, fxTable,
-                   convertToIdr, usdCentsTo, quoteOrder, fail };
+                   convertToIdr, usdCentsTo, quoteOrder, fail,
+                   ORDER_STAGES, STAGE_LABELS, makeAwb, newShipment, advanceShipment };
