@@ -87,6 +87,22 @@ voucher gratis US$10 tiap periode, cashback 50% dari harga barang setelah vouche
 Logika murni ada di `PRIME`, `primeCashbackCents`, dan `primeQuote` di `src/global.js`.
 Bea impor tetap dibayar anggota.
 
+## Saldo ChainlyGlobal dan voucher
+
+Saldo dolar demo untuk membayar pesanan ChainlyGlobal, penuh atau sebagian
+(sisanya kartu). Top up dari produk voucher gift card US$10/25/50/100 dan
+nominal custom US$1–500: kode `CGV-XXXX-XXXX-XXXX` muncul langsung di halaman
+sukses setelah pembayaran, tersimpan di detail orderan dan halaman Saldo &
+Voucher, bisa diredeem sekali tap (sekali pakai, berlaku 12 bulan) atau
+dikirim ke email penerima sebagai hadiah dengan jadwal kirim. Pengiriman
+email adalah simulasi demo berlabel jelas, tidak ada email asli yang terkirim.
+Top up langsung juga bisa dari saldo ChainlyBank (PIN) dan kartu lewat
+Chainly Secure. Cancel pesanan mengembalikan saldo yang dipakai; voucher yang
+sudah diredeem membuat pesanan tidak bisa dibatalkan. Cashback ChainlyPrime
+bisa diarahkan masuk ke saldo ini. Logika murni ada di `WALLET`,
+`walletAmountCents`, `issueVoucher`, `redeemVoucher`, dan `walletSplitPay`
+di `src/global.js`.
+
 ## Struktur
 
 ```

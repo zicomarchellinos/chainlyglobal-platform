@@ -179,7 +179,62 @@ function primeQuote({ subtotalUsdCents, shippingUsdCents, importFeeUsdCents,
     cashbackUsdCents: primeCashbackCents(sub - voucher, monthCashbackUsedCents) };
 }
 
-module.exports = { SPREAD, FX_RATES, CURRENCIES, SHIPPING, IMPORT_FEE_RATE,
+
+/** Saldo ChainlyGlobal + voucher gift card. Denominasi US$10/25/50/100
+ *  dan custom US$1-500. Semua sen USD integer. Redeem sekali pakai. */
+const WALLET = { denominationsUsdCents: [1000, 2500, 5000, 10000],
+  customMinUsdCents: 100, customMaxUsdCents: 50000, voucherValidDays: 365 };
+function walletAmountCents(usd) {
+  const cents = Math.round(Number(usd) * 100);
+  if (!Number.isFinite(cents) || cents < WALLET.customMinUsdCents ||
+      cents > WALLET.customMaxUsdCents)
+    fail("nominal voucher/topup harus US$1 sampai US$500");
+  return cents;
+}
+function makeVoucherCode(rand = Math.random) {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let out = "CGV";
+  for (let g = 0; g < 3; g++) { out += "-";
+    for (let i = 0; i < 4; i++) out += chars[Math.floor(rand() * chars.length)]; }
+  return out;
+}
+function issueVoucher(amountUsd, { orderId = "", gift = null, now = Date.now() } = {}) {
+  return { code: makeVoucherCode(), amountUsdCents: walletAmountCents(amountUsd),
+    orderId, status: "belum", issuedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + WALLET.voucherValidDays * 86400000).toISOString(),
+    redeemedAt: null,
+    gift: gift && gift.email ? { name: gift.name || "", email: gift.email,
+      message: gift.message || "", schedule: gift.schedule || "now",
+      emailStatus: gift.schedule === "later"
+        ? "Terjadwal (simulasi demo)" : "Terkirim (simulasi demo)" } : null };
+}
+function redeemVoucher(wallet, code, now = Date.now()) {
+  const v = (wallet.vouchers || []).find(
+    (x) => x.code.toUpperCase() === String(code || "").trim().toUpperCase());
+  if (!v) fail("kode voucher tidak ditemukan", 404);
+  if (v.status === "sudah") fail("kode voucher sudah diredeem", 409);
+  if (v.status === "batal") fail("kode voucher dibatalkan", 409);
+  if (new Date(v.expiresAt).getTime() < now) { v.status = "kedaluwarsa";
+    fail("kode voucher sudah kedaluwarsa", 410); }
+  v.status = "sudah"; v.redeemedAt = new Date(now).toISOString();
+  wallet.balanceUsdCents = (wallet.balanceUsdCents || 0) + v.amountUsdCents;
+  wallet.ledger = wallet.ledger || [];
+  wallet.ledger.unshift({ at: v.redeemedAt, type: "in",
+    amountUsdCents: v.amountUsdCents, balanceUsdCents: wallet.balanceUsdCents,
+    note: "Redeem voucher " + v.code });
+  return v;
+}
+/** Bayar pakai saldo: penuh bila cukup, atau sebagian + sisa metode lain. */
+function walletSplitPay(totalUsdCents, balanceUsdCents) {
+  const total = Math.max(0, Math.round(totalUsdCents || 0));
+  const bal = Math.max(0, Math.round(balanceUsdCents || 0));
+  const applied = Math.min(total, bal);
+  return { appliedUsdCents: applied, remainingUsdCents: total - applied,
+           sufficient: bal >= total };
+}
+
+module.exports = { WALLET, walletAmountCents, makeVoucherCode,
+                   issueVoucher, redeemVoucher, walletSplitPay, SPREAD, FX_RATES, CURRENCIES, SHIPPING, IMPORT_FEE_RATE,
                    PRIME, primeCashbackCents, primeQuote,
                    PAYMENT_METHODS, CATALOG, productById, fxTable,
                    convertToIdr, usdCentsTo, quoteOrder, fail,

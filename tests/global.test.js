@@ -95,3 +95,22 @@ test("ChainlyPrime: US$10, gratis ongkir, voucher, cashback 50% dengan cap", () 
   assert.equal(q.totalUsdCents, 18999 + 1520 - 1000);
   assert.equal(q.cashbackUsdCents, 2000);
 });
+
+test("Saldo Global: voucher denominasi/custom, redeem sekali, split pay", () => {
+  assert.deepEqual(G.WALLET.denominationsUsdCents, [1000, 2500, 5000, 10000]);
+  assert.equal(G.walletAmountCents(37.5), 3750);          // custom
+  assert.throws(() => G.walletAmountCents(0.5), /US\$1/);
+  assert.throws(() => G.walletAmountCents(501), /US\$500/);
+  const w = { balanceUsdCents: 500, vouchers: [], ledger: [] };
+  const v = G.issueVoucher(25, { orderId: "CG1",
+    gift: { name: "Rani", email: "rani@example.com", schedule: "later" } });
+  assert.match(v.code, /^CGV-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(v.gift.emailStatus, "Terjadwal (simulasi demo)");
+  w.vouchers.push(v);
+  G.redeemVoucher(w, v.code.toLowerCase());
+  assert.equal(w.balanceUsdCents, 3000);                  // 5 + 25
+  assert.throws(() => G.redeemVoucher(w, v.code), /sudah diredeem/);
+  assert.deepEqual(G.walletSplitPay(4599, 3000),
+    { appliedUsdCents: 3000, remainingUsdCents: 1599, sufficient: false });
+  assert.equal(G.walletSplitPay(4599, 5000).sufficient, true);
+});
